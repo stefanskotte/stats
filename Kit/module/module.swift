@@ -100,6 +100,9 @@ open class Module {
     
     public let moduleType: ModuleType
     
+    // click on the module in the combined view opens the module popup instead of the combined one
+    open var opensOwnPopupInCombinedView: Bool { false }
+    
     private var settingsView: Settings_v? = nil
     private var popup: PopupWindow? = nil
     private var popupView: Popup_p? = nil

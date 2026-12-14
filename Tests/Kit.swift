@@ -89,4 +89,45 @@ class KitTests: XCTestCase {
         XCTAssertEqual(Units(bytes: 123_450_000).getReadableSpeed(unit: "MB"), "123.45 MB/s")
         XCTAssertEqual(Units(bytes: 1_000_000_000).getReadableSpeed(unit: "KB"), "1000000.00 KB/s")
     }
+    
+    func testClockCalendarBadgeFormat_region() throws {
+        XCTAssertEqual(self.badge("en_US"), "Mon, Dec 14")
+        XCTAssertEqual(self.badge("en_GB"), "Mon 14 Dec")
+        XCTAssertTrue(self.badge("da_DK").hasPrefix("man"))
+    }
+    
+    func testClockCalendarBadgeFormat_switches() throws {
+        XCTAssertEqual(self.badge("en_GB", month: false), "Mon 14")
+        XCTAssertEqual(self.badge("en_GB", weekday: false), "14 Dec")
+        XCTAssertEqual(self.badge("da_DK", weekday: false, month: false), "14")
+    }
+    
+    func testClockCalendarBadgeFormat_iso8601Calendar() throws {
+        XCTAssertEqual(self.badge("en_GB@calendar=iso8601"), "Mon 14 Dec")
+    }
+    
+    func testClockCalendarWidth() throws {
+        let title = "ClockCalendarTest"
+        let keys = ["badge", "format"].map { "\(title)_clock_calendar_\($0)" }
+        defer { keys.forEach { Store.shared.remove($0) } }
+        
+        let full = ClockCalendarWidget(title: title).frame.width
+        Store.shared.set(key: keys[1], value: "")
+        let badgeOnly = ClockCalendarWidget(title: title).frame.width
+        Store.shared.set(key: keys[1], value: "  ")
+        XCTAssertEqual(ClockCalendarWidget(title: title).frame.width, badgeOnly)
+        XCTAssertLessThan(badgeOnly, full)
+        
+        Store.shared.set(key: keys[0], value: "off")
+        XCTAssertGreaterThan(ClockCalendarWidget(title: title).frame.width, 0)
+    }
+    
+    private func badge(_ identifier: String, weekday: Bool = true, month: Bool = true) -> String {
+        let locale = Locale(identifier: identifier)
+        let formatter = DateFormatter()
+        formatter.locale = ClockCalendarWidget.gregorian(locale)
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = ClockCalendarWidget.badgeFormat(weekday: weekday, month: month, locale: locale)
+        return formatter.string(from: Date(timeIntervalSince1970: 1797249600)) // 2026-12-14 12:00 UTC
+    }
 }

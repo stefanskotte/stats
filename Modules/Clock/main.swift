@@ -93,6 +93,9 @@ public class Clock: Module {
     
     private var reader: ClockReader?
     
+    // the calendar is available only in the module popup
+    public override var opensOwnPopupInCombinedView: Bool { self.popupView.combinedClickState }
+    
     static var list: [Clock_t] {
         guard let objects = Store.shared.data(key: "\(ModuleType.clock.stringValue)_list") else {
             return [Clock.local]
@@ -159,6 +162,7 @@ public class Clock: Module {
         self.menuBar.widgets.filter{ $0.isActive }.forEach { (w: SWidget) in
             switch w.item {
             case let widget as StackWidget: widget.setValues(widgetList)
+            case let widget as ClockCalendarWidget: widget.setValue(value)
             default: break
             }
         }

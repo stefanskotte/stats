@@ -183,11 +183,15 @@ internal class CombinedView: NSObject, NSGestureRecognizerDelegate {
     private func visibilityCallback(_ state: Bool) {}
     
     @objc private func handleClick() {
-        if CombinedModulesWidget.current != .widgets || self.combinedModulesPopup {
+        guard CombinedModulesWidget.current == .widgets, let module = self.clickedModule(), self.opensModulePopup(module) else {
             self.togglePopup()
-        } else {
-            self.openModulePopup()
+            return
         }
+        self.openModulePopup(module)
+    }
+    
+    private func opensModulePopup(_ module: Module) -> Bool {
+        !self.combinedModulesPopup || module.opensOwnPopupInCombinedView
     }
     
     private func handleAlternateClick(_ event: NSEvent) -> NSEvent? {
@@ -207,19 +211,28 @@ internal class CombinedView: NSObject, NSGestureRecognizerDelegate {
         }
         guard matches else { return event }
         
-        if self.combinedModulesPopup {
-            self.openModulePopup()
+        if let module = self.clickedModule(), !self.opensModulePopup(module) {
+            self.openModulePopup(module)
         } else {
             self.togglePopup()
         }
         return nil
     }
     
-    private func openModulePopup() {
-        guard let window = self.menuBarItem?.button?.window else { return }
-        let location = self.view.convert(window.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil)
+    private func clickLocation(in window: NSWindow) -> NSPoint {
+        self.view.convert(window.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil)
+    }
+    
+    private func clickedModule() -> Module? {
+        guard let window = self.menuBarItem?.button?.window else { return nil }
+        let location = self.clickLocation(in: window)
         let visibleModules = self.activeModules.filter({ !$0.menuBar.activeWidgets.isEmpty })
-        guard let module = visibleModules.last(where: { $0.menuBar.view.frame.minX <= location.x }) ?? visibleModules.first else { return }
+        return visibleModules.last(where: { $0.menuBar.view.frame.minX <= location.x }) ?? visibleModules.first
+    }
+    
+    private func openModulePopup(_ module: Module) {
+        guard let window = self.menuBarItem?.button?.window else { return }
+        let location = self.clickLocation(in: window)
         
         var userInfo: [String: Any] = [
             "module": module.name,

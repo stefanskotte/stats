@@ -22,6 +22,7 @@ internal class Popup: PopupWrapper {
     private let clocksSeparator = SeparatorView(label: localizedString("Clocks"))
     private var calendarState: Bool = true
     private var weekNumbersState: Bool = false
+    internal private(set) var combinedClickState: Bool = true
     
     public init(_ module: ModuleType) {
         super.init(module, frame: NSRect(x: 0, y: 0, width: Constants.Popup.width, height: 0))
@@ -31,6 +32,7 @@ internal class Popup: PopupWrapper {
         
         self.calendarState = Store.shared.bool(key: "\(self.title)_calendar", defaultValue: self.calendarState)
         self.weekNumbersState = Store.shared.bool(key: "\(self.title)_calendarWeekNumbers", defaultValue: self.weekNumbersState)
+        self.combinedClickState = Store.shared.bool(key: "\(self.title)_combinedClick", defaultValue: self.combinedClickState)
     }
     
     public override func loadContent() {
@@ -108,6 +110,10 @@ internal class Popup: PopupWrapper {
             PreferencesRow(localizedString("Show week numbers"), component: self.switchView(
                 action: #selector(self.toggleWeekNumbersState),
                 state: self.weekNumbersState
+            )),
+            PreferencesRow(localizedString("Open on click in combined modules"), component: self.switchView(
+                action: #selector(self.toggleCombinedClickState),
+                state: self.combinedClickState
             ))
         ]))
         
@@ -148,6 +154,11 @@ internal class Popup: PopupWrapper {
         Store.shared.set(key: "\(self.title)_calendarWeekNumbers", value: self.weekNumbersState)
         self.calendarView?.setShowWeekNumbers(self.weekNumbersState)
         self.resizeToFitContent()
+    }
+    
+    @objc private func toggleCombinedClickState(_ sender: NSControl) {
+        self.combinedClickState = controlState(sender)
+        Store.shared.set(key: "\(self.title)_combinedClick", value: self.combinedClickState)
     }
 }
 
