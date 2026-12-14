@@ -122,6 +122,34 @@ class KitTests: XCTestCase {
         XCTAssertGreaterThan(ClockCalendarWidget(title: title).frame.width, 0)
     }
     
+    func testClockCalendarLayout() throws {
+        let title = "ClockCalendarLayoutTest"
+        let prefix = "\(title)_clock_calendar_"
+        let keys = ["badge", "badgeFormat", "badgePosition", "format", "secondLineFormat", "textSize", "textWeight"]
+        defer { keys.forEach { Store.shared.remove(prefix + $0) } }
+        let width = { ClockCalendarWidget(title: title).frame.width }
+        
+        Store.shared.set(key: prefix + "format", value: "'00:00'")
+        let normal = width()
+        Store.shared.set(key: prefix + "badgePosition", value: "right")
+        XCTAssertEqual(width(), normal)
+        
+        Store.shared.set(key: prefix + "textSize", value: 15)
+        let large = width()
+        XCTAssertGreaterThan(large, normal)
+        Store.shared.set(key: prefix + "textSize", value: 500)
+        XCTAssertEqual(width(), normal)
+        
+        Store.shared.set(key: prefix + "secondLineFormat", value: "'00'")
+        let twoLines = width()
+        XCTAssertLessThan(twoLines, normal)
+        Store.shared.set(key: prefix + "textSize", value: 15)
+        XCTAssertEqual(width(), twoLines)
+        
+        Store.shared.set(key: prefix + "badgeFormat", value: "'W'")
+        XCTAssertLessThan(width(), twoLines)
+    }
+    
     private func badge(_ identifier: String, weekday: Bool = true, month: Bool = true) -> String {
         let locale = Locale(identifier: identifier)
         let formatter = DateFormatter()
